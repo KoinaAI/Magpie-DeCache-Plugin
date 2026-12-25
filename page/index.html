@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>DeCache</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="_magpie/bridge.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="searchIcon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+    <symbol id="refreshIcon" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></symbol>
+    <symbol id="keyIcon" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.5"/><path d="m10.5 10.5 9.5 9.5M16 16h3v3"/></symbol>
+    <symbol id="explicitIcon" viewBox="0 0 24 24"><path d="m12 3 8 3v5c0 4.8-4.2 8.7-8 10-3.8-1.3-8-5.2-8-10V6zM8.5 11.5l2.5 2.6 4.6-5"/></symbol>
+    <symbol id="textIcon" viewBox="0 0 24 24"><path d="M7 4H4v16h3M17 4h3v16h-3M8 9V7h8v2M12 7v10m-2 0h4"/></symbol>
+    <symbol id="checkIcon" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  </svg>
+  <main class="view">
+    <header class="pageHead">
+      <div class="heading">
+        <img class="pluginLogo" src="icon.svg" alt="" width="30" height="30">
+        <div class="who"><h1 data-t="title">去缓存</h1><p id="summary"></p></div>
+      </div>
+      <label class="masterControl"><span data-t="master"></span><input id="enabled" type="checkbox" role="switch" disabled></label>
+    </header>
+    <div id="loadError" class="notice" hidden><span></span> <button id="retry" class="text" data-t="retry"></button></div>
+    <div id="layout" hidden>
+      <section class="providerPane">
+        <div class="rowHead"><h2 data-t="providers"></h2><span id="count" class="sub"></span><button id="refresh" class="icon" data-label="refresh"><svg><use href="#refreshIcon"/></svg></button></div>
+        <div class="searchRow"><label class="search"><svg><use href="#searchIcon"/></svg><input id="search" type="search" autocomplete="off" data-label="search"></label></div>
+        <p id="listError" class="warning" hidden></p>
+        <nav id="list" class="list providerList" data-label="providers"></nav>
+        <p id="empty" class="empty-state" hidden></p>
+      </section>
+      <section id="detail" hidden>
+        <div class="list providerDetail">
+          <div class="row providerHead">
+            <div id="avatar" class="ic avatar"></div>
+            <div class="who"><div id="name" class="name"></div><code id="id" class="sub"></code></div>
+            <label class="rowSwitch"><span id="activeLabel"></span><input id="active" role="switch" type="checkbox" data-label="active"></label>
+          </div>
+          <div class="row sectionRow"><h2 data-t="strategies"></h2><button id="reset" class="text" data-t="reset"></button></div>
+          <div id="strategies" class="list innerList">
+            <label class="row method">
+              <span class="ic methodIcon shield"><svg><use href="#explicitIcon"/></svg></span>
+              <span class="who"><span class="name" data-t="explicit"></span><span class="sub" data-t="explicitHelp"></span></span>
+              <input id="explicit" type="checkbox" role="switch" data-label="explicit">
+            </label>
+            <label class="row method">
+              <span class="ic methodIcon key"><svg><use href="#keyIcon"/></svg></span>
+              <span class="who"><span class="name" data-t="randomKey"></span><span class="sub" data-t="keyHelp"></span></span>
+              <input id="randomKey" type="checkbox" role="switch" data-label="randomKey">
+            </label>
+            <label class="row method">
+              <span class="ic methodIcon text"><svg><use href="#textIcon"/></svg></span>
+              <span class="who"><span class="name" data-t="textMarker"></span><span class="sub" data-t="markerHelp"></span></span>
+              <input id="textMarker" type="checkbox" role="switch" data-label="textMarker">
+            </label>
+          </div>
+          <div id="markerOptions" class="advanced" hidden>
+            <div class="row"><div class="who"><span class="name" data-t="placement"></span></div><select id="placement" class="pick"><option value="separate" data-t="separate"></option><option value="inline" data-t="inline"></option></select></div>
+            <div class="row"><div class="who"><span class="name" data-t="length"></span></div><input type="range" id="length" min="8" max="32"><output id="example" for="length"></output></div>
+            <label class="row checkRow"><span class="who"><span class="name" data-t="stored"></span></span><input id="markStored" type="checkbox"></label>
+            <p id="markerNote" class="sub note"></p>
+          </div>
+          <p id="legacy" class="warning rowNote" data-t="legacy" hidden></p>
+        </div>
+        <div class="list scopeList">
+          <div class="row sectionRow"><h2 data-t="scope"></h2></div>
+          <div class="row"><div class="who"><span class="name" data-t="protocols"></span></div><div class="choices"><label class="check"><input type="checkbox" id="responses">Responses</label><label class="check"><input type="checkbox" id="chat">Chat Completions</label></div></div>
+          <div class="row"><div class="who"><span class="name" data-t="models"></span><span id="modelHint" class="sub"></span></div><select id="mode" class="pick"><option value="auto" data-t="auto"></option><option value="list" data-t="list"></option></select></div>
+          <textarea id="models" rows="3" spellcheck="false" autocomplete="off" placeholder="gpt-5.6-sol, gpt-6.2-sol" data-label="models" hidden></textarea>
+          <p id="ruleNote" class="warning rowNote" hidden></p>
+        </div>
+      </section>
+      <div id="noSelection" class="list empty-state" data-t="noSelection" hidden></div>
+    </div>
+    <footer class="saveBar" hidden>
+      <label class="check" id="debugLabel"><input id="debug" type="checkbox"><span data-t="debug"></span></label>
+      <div role="status" aria-live="polite" id="status"></div>
+      <button id="discard" class="text" disabled data-t="discard"></button>
+      <button id="save" class="text primary" disabled><svg><use href="#checkIcon"/></svg><span data-t="save"></span></button>
+    </footer>
+    <p class="hint" data-t="outbound"></p>
+  </main>
+  <script src="labels.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+{
+  "name": "magpie-decache-hook",
+  "version": "0.3.1",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KoinaAI/Magpie-DeCache-Plugin.git"
+  },
+  "description": "Configure OpenAI prompt cache controls, randomized keys and text markers per provider in Magpie",
+  "type": "module",
+  "files": [
+    "gateway.js",
+    "decache.middleware.js",
+    "page",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "magpie",
+    "magpie-middleware",
+    "magpie-page",
+    "prompt-cache",
+    "llm-gateway"
+  ],
+  "engines": {
+    "magpie": ">=0.1.7457"
+  },
+  "magpie": {
+    "name": "DeCache Hook",
+    "summary": {
+      "en": "Configure explicit prompt cache control, random keys and text markers per provider",
+      "zh": "为每个供应商分别配置显式缓存控制、随机缓存键和文本标记"
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSJub25lIj4KICA8c3R5bGU+CiAgICAubGluZSwgLnNsYXNoIHsgc3Ryb2tlOiAjNmM2Zjc4OyB9CiAgICBAbWVkaWEgKHByZWZlcnMtY29sb3Itc2NoZW1lOiBkYXJrKSB7CiAgICAgIC5saW5lLCAuc2xhc2ggeyBzdHJva2U6ICNhZWIzYmQ7IH0KICAgIH0KICA8L3N0eWxlPgogIDxnIGNsYXNzPSJsaW5lIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW5nPSJyb3VuZCI+CiAgICA8cGF0aCBkPSJNMjMgOS4yQzIxLjcgOC4xIDE5IDcuNCAxNiA3LjRjLTQuNyAwLTguNSAxLjYtOC41IDMuNnMzLjggMy42IDguNSAzLjZjLjYgMCAxLjIgMCAxLjctLjFNNy41IDExdjkuOGMwIC44LjcgMS42IDEuOSAyLjJNNy41IDE2YzAgMS4yIDEuNyAyLjMgNC4zIDIuOU0yNC41IDE0djYuOGMwIDItMy44IDMuOC04LjUgMy44aC0xTTI0LjUgMTZjMCAxLjQtMi4zIDIuNy01LjQgMy4zIi8+CiAgICA8cGF0aCBjbGFzcz0ic2xhc2giIGQ9Ik03IDI1IDI1IDciIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgPC9nPgo8L3N2Zz4K",
+    "middleware": "./gateway.js",
+    "page": {
+      "title": "DeCache",
+      "titles": { "zh": "去缓存", "zh-TW": "去快取" },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    },
+    "permissions": ["providers:list"],
+    "options": {
+      "enabled": true,
+      "providerIDs": [
+        "openai"
+      ],
+      "protocols": [
+        "responses",
+        "chat"
+      ],
+      "strategies": {
+        "explicit": true,
+        "randomKey": false,
+        "textMarker": false
+      },
+      "prefixLength": 12,
+      "separateMarker": true,
+      "markStored": false,
+      "debug": false
+    }
+  }
+}
