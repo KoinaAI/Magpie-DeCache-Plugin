@@ -40,7 +40,8 @@
 
   function logo(provider) {
     const box = document.createElement("span")
-    box.className = "avatar"
+    box.className = "provider-icon"
+    box.setAttribute("aria-hidden", "true")
     const fallback = () => {
       box.classList.add("fallback")
       box.textContent = Array.from(provider.name)[0]?.toUpperCase() || "?"
@@ -76,11 +77,11 @@
       const button = document.createElement("button")
       button.className = enabled.has(id) ? "provider on" : "provider"
       button.dataset.provider = id
-      button.setAttribute("aria-current", String(id === current))
+      button.setAttribute("aria-pressed", String(id === current))
       button.title = name + " · " + id + " · " + (enabled.has(id) ? t.on : t.off)
       button.setAttribute("aria-label", button.title)
       const title = document.createElement("span")
-      title.className = "title"
+      title.className = "provider-name"
       title.textContent = name
       button.append(logo(provider), title)
       if (focusID === id) focus = button
@@ -124,6 +125,7 @@
       $("modelHint").textContent = hints.join(" ")
     }
     $("legacy").hidden = listed || (!isLegacy(rule) && rule.skipLegacyModels === undefined)
+    $("modelOptions").hidden = !listed && !$("modelHint").textContent && $("legacy").hidden
     $("markerOptions").hidden = !$("textMarker").checked
     $("example").textContent = $("length").value
     $("markerNote").textContent = ($("placement").value === "inline" ? t.inlineNote + " " : "") +

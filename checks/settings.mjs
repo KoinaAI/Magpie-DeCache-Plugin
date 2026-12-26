@@ -151,7 +151,11 @@ test("reports duplicate profiles and handles unavailable providers", async t => 
 
 test("expanded controls fit narrow, landscape and desktop viewports in both languages", async t => {
   const page = await openSettings(t, {}, { lang: "en", dark: true })
+  assert.equal(await page.locator('.provider[aria-pressed="true"] .provider-name').innerText(), "OpenAI")
   await page.check("#textMarker")
+  await page.click("#markerOptions summary")
+  assert.equal(await page.isVisible("#placement"), false)
+  await page.click("#markerOptions summary")
   await page.selectOption("#placement", "inline")
   await page.check("#markStored")
   await page.click('input[value="list"]')
@@ -162,7 +166,9 @@ test("expanded controls fit narrow, landscape and desktop viewports in both lang
     for (const [width, height] of [[320, 640], [390, 844], [481, 800], [640, 380], [641, 420], [700, 380], [701, 420], [960, 680], [1280, 800]]) {
       await page.setViewportSize({ width, height })
       const clipped = await page.evaluate(() => {
-        const fields = document.querySelectorAll("html, .row, .field, .check, .sub, .saveBar, .actions")
+        const fields = document.querySelectorAll(
+          "html, .settings, .providers, .section-head, .field-grid, .limit, .choices, .field, .toggle-row, .inline-note, .actions, .action-buttons"
+        )
         return [...fields].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.id || el.className || el.tagName)
       })
       assert.deepEqual(clipped, [], lang + " @ " + width + "px: " + clipped)
