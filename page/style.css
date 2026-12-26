@@ -56,8 +56,8 @@ code, .provider small { font: 12px/1.5 var(--mono); }
   display: flex; gap: 12px; align-items: center;
 }
 .pageHead { margin-bottom: 20px; justify-content: space-between; }
-.brand { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(140deg,#8074fb,#4936cb); box-shadow: 0 3px 8px #574ae12b; }
-.brand img { filter: brightness(0) invert(1); }
+.brand { display: grid; place-items: center; flex: none; width: 40px; height: 40px; }
+.brand img { width: 36px; height: 36px; }
 .rowSwitch, .masterControl { font-size: 13px; gap: 9px; flex: none; }
 #layout { display: grid; grid-template-columns: clamp(210px,26%,270px) 1fr; align-items: start; gap: 18px; }
 .card, .saveBar { background: var(--magpie-pane, var(--surface)); border: 1px solid var(--border); border-radius: 15px; box-shadow: var(--shadow); }
@@ -164,7 +164,7 @@ textarea { display: block; width: 100%; resize: vertical; min-height: 72px; marg
   .sectionRow h2 { flex: 1 0 auto; }
   .pageHead { gap: 8px; }
   .heading { gap: 8px; }
-  .brand { width: 38px; height: 38px; border-radius: 11px; flex: none; }
+  .brand { width: 38px; height: 38px; }
   .method { gap: 10px; align-items: flex-start; }
   .methodIcon { height: 28px; width: 28px; border-radius: 8px; }
   .methodIcon svg { width: 16px; height: 16px; }
