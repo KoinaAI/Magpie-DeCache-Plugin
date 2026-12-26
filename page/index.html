@@ -44,9 +44,10 @@
               <h2 id="name"></h2>
               <p id="id" class="muted"></p>
             </div>
-            <label class="inlineCheck">
+            <label class="switch">
+              <span class="visuallyHidden" data-t="active"></span>
               <input id="active" type="checkbox" data-label="active">
-              <span data-t="active"></span>
+              <span class="switchTrack" aria-hidden="true"></span>
             </label>
           </header>
 
@@ -77,15 +78,15 @@
             <h3 id="strategiesTitle" data-t="strategies"></h3>
             <label class="method">
               <span class="methodCopy"><strong data-t="explicit"></strong><span class="muted" data-t="explicitHelp"></span></span>
-              <input id="explicit" type="checkbox" data-label="explicit">
+              <span class="switch"><input id="explicit" type="checkbox" data-label="explicit"><span class="switchTrack" aria-hidden="true"></span></span>
             </label>
             <label class="method">
               <span class="methodCopy"><strong data-t="randomKey"></strong><span class="muted" data-t="keyHelp"></span></span>
-              <input id="randomKey" type="checkbox" data-label="randomKey">
+              <span class="switch"><input id="randomKey" type="checkbox" data-label="randomKey"><span class="switchTrack" aria-hidden="true"></span></span>
             </label>
             <label class="method">
               <span class="methodCopy"><strong data-t="textMarker"></strong><span class="muted" data-t="markerHelp"></span></span>
-              <input id="textMarker" type="checkbox" data-label="textMarker">
+              <span class="switch"><input id="textMarker" type="checkbox" data-label="textMarker"><span class="switchTrack" aria-hidden="true"></span></span>
             </label>
           </section>
 
@@ -106,15 +107,15 @@
           </section>
         </section>
 
-        <details class="card shared" id="shared">
-          <summary data-t="shared"></summary>
+        <details class="card advanced shared" id="shared">
+          <summary><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg><span data-t="shared"></span></summary>
           <label class="settingRow">
             <span class="settingCopy"><strong data-t="master"></strong><span class="muted" data-t="masterHelp"></span></span>
-            <input id="enabled" type="checkbox" data-label="master" disabled>
+            <span class="switch"><input id="enabled" type="checkbox" data-label="master" disabled><span class="switchTrack" aria-hidden="true"></span></span>
           </label>
           <label class="settingRow">
             <span class="settingCopy"><strong data-t="debug"></strong><span id="debugHelp" class="muted" data-t="debugHelp"></span></span>
-            <input id="debug" type="checkbox" data-label="debug" aria-describedby="debugHelp">
+            <span class="switch"><input id="debug" type="checkbox" data-label="debug" aria-describedby="debugHelp"><span class="switchTrack" aria-hidden="true"></span></span>
           </label>
         </details>
 
@@ -122,8 +123,8 @@
           <div role="status" id="status"></div>
           <div class="actions">
             <button id="discard" class="link" disabled data-t="discard"></button>
-            <button id="reset" data-t="reset"></button>
-            <button id="save" disabled data-t="save"></button>
+            <button id="reset" class="quietButton" data-t="reset"></button>
+            <button id="save" class="primaryButton" disabled data-t="save"></button>
           </div>
         </footer>
       </div>
