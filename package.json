@@ -1,6 +1,6 @@
 {
   "name": "magpie-decache-hook",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
@@ -35,7 +35,7 @@
       "en": "Configure explicit prompt cache control, random keys and text markers per provider",
       "zh": "为每个供应商分别配置显式缓存控制、随机缓存键和文本标记"
     },
-    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSJub25lIj4KICA8c3R5bGU+CiAgICAubGluZSwgLnNsYXNoIHsgc3Ryb2tlOiAjNmM2Zjc4OyB9CiAgICBAbWVkaWEgKHByZWZlcnMtY29sb3Itc2NoZW1lOiBkYXJrKSB7CiAgICAgIC5saW5lLCAuc2xhc2ggeyBzdHJva2U6ICNhZWIzYmQ7IH0KICAgIH0KICA8L3N0eWxlPgogIDxnIGNsYXNzPSJsaW5lIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0yMyA5LjJDMjEuNyA4LjEgMTkgNy40IDE2IDcuNGMtNC43IDAtOC41IDEuNi04LjUgMy42czMuOCAzLjYgOC41IDMuNmMuNiAwIDEuMiAwIDEuNy0uMU03LjUgMTF2OS44YzAgLjguNyAxLjYgMS45IDIuMk03LjUgMTZjMCAxLjIgMS43IDIuMyA0LjMgMi45TTI0LjUgMTR2Ni44YzAgMi0zLjggMy44LTguNSAzLjhoLTFNMjQuNSAxNmMwIDEuNC0yLjMgMi43LTUuNCAzLjMiLz4KICAgIDxwYXRoIGNsYXNzPSJzbGFzaCIgZD0iTTcgMjUgMjUgNyIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KICA8L2c+Cjwvc3ZnPgo=",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMCAyMCIgZmlsbD0ibm9uZSIKICAgICBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIxLjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CiAgPHBhdGggZD0iTTIgMmwxNiAxNk02LjYgMi45QTYuNSAyLjYgMCAwIDEgMTYuNSA1djhNMTYuNSA1YzAgMS4yLTIuMiAyLjItNS4yIDIuNU0zLjUgNXYxMGMwIDEuNCAyLjkgMi42IDYuNSAyLjYgMi4xIDAgNC0uNCA1LjItMU0zLjUgNWMwIDEuMSAxLjcgMiA0LjEgMi40TTMuNSAxMGMwIDEuNCAyLjkgMi42IDYuNSAyLjYuOCAwIDEuNi0uMSAyLjMtLjIiLz4KPC9zdmc+Cg==",
     "middleware": "./gateway.js",
     "page": {
       "title": "DeCache",

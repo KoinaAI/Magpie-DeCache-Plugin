@@ -34,19 +34,28 @@
       if (node.tagName === "BUTTON") node.title = label
       if (node === $("search")) node.placeholder = label
     })
-    $("debugLabel").title = t.debugHelp
+    document.title = t.title
     if (draft) render()
   }
 
   function logo(provider) {
     const box = document.createElement("span")
     box.className = "avatar"
-    const fallback = () => { box.textContent = Array.from(provider.name)[0]?.toUpperCase() || "?" }
+    const fallback = () => {
+      box.classList.add("fallback")
+      box.textContent = Array.from(provider.name)[0]?.toUpperCase() || "?"
+    }
     if (/^data:image\//i.test(provider.icon?.src)) {
       const img = new Image()
       img.alt = ""
       img.onerror = fallback
-      img.className = provider.icon.mono ? "mono" : ""
+      if (provider.icon.mono) {
+        img.onload = () => {
+          box.style.maskImage = 'url("' + img.src + '")'
+          box.classList.add("mono")
+          img.remove()
+        }
+      }
       img.src = provider.icon.src
       box.append(img)
     } else fallback()
@@ -65,27 +74,21 @@
       const { id, name } = provider
       if (!normalize(name + " " + id).includes(query)) continue
       const button = document.createElement("button")
-      button.className = "provider"
+      button.className = enabled.has(id) ? "provider on" : "provider"
       button.dataset.provider = id
       button.setAttribute("aria-current", String(id === current))
       button.title = name + " · " + id + " · " + (enabled.has(id) ? t.on : t.off)
       button.setAttribute("aria-label", button.title)
       const title = document.createElement("span")
       title.className = "title"
-      const primary = document.createElement("strong")
-      const secondary = document.createElement("small")
-      primary.textContent = name
-      secondary.textContent = id
-      title.append(primary, secondary)
-      const dot = document.createElement("span")
-      dot.className = enabled.has(id) ? "dot on" : "dot"
-      button.append(logo(provider), title, dot)
+      title.textContent = name
+      button.append(logo(provider), title)
       if (focusID === id) focus = button
       fragment.append(button)
     }
     list.replaceChildren(fragment)
     focus?.focus({ preventScroll: true })
-    $("empty").hidden = list.childElementCount > 0
+    $("empty").hidden = list.childElementCount > 0 || listFailed
     $("empty").textContent = providers.size ? t.empty : t.noProviders
   }
 
@@ -98,12 +101,15 @@
     const changed = dirty()
     const busy = saving || loading
     $("save").disabled = busy || conflict || !changed
-    $("discard").disabled = busy || (!changed && !conflict)
+    $("discard").hidden = !changed && !conflict
+    $("discard").disabled = busy
+    $("reset").hidden = !current
     $("discard").textContent = conflict ? t.reload : t.discard
     $("layout").inert = busy
-    $("enabled").disabled = $("debug").disabled = busy
+    $("enabled").disabled = busy
+    $("summary").textContent = changed ? t.dirty : ""
     if (conflict) status(t.conflict, true)
-    else status(saving ? t.saving : changed ? t.dirty : "")
+    else status(saving ? t.saving : "")
   }
 
   function showHints(rule) {
@@ -136,10 +142,8 @@
     const strategies = rule.strategies === undefined
       ? { explicit: true, randomKey: legacy, textMarker: legacy } : rule.strategies
     $("name").textContent = provider.name
-    $("id").textContent = provider.id
-    $("avatar").replaceChildren(logo(provider))
+    $("id").textContent = provider.id + " · " + (active ? t.on : t.off)
     $("active").checked = active
-    $("activeLabel").textContent = $("active").checked ? t.on : t.off
     $("skipLegacyModels").checked = legacy || rule.skipLegacyModels === true
     for (const key of methods) $(key).checked = strategies?.[key] === true
     for (const key of protocols) $(key).checked = rule.protocols === undefined || ids(rule.protocols).includes(key)
@@ -155,15 +159,13 @@
 
   function render() {
     const active = new Set(selected())
-    const visibleActive = [...providers.keys()].filter(id => active.has(id))
-    if (!providers.has(current)) current = visibleActive[0] || providers.keys().next().value || null
+    if (!providers.has(current)) {
+      current = [...providers.keys()].find(id => active.has(id)) || providers.keys().next().value || null
+    }
     $("enabled").checked = draft.enabled === undefined || draft.enabled === true
     $("debug").checked = draft.debug === true
-    $("debugHelp").hidden = !$("debug").checked
-    $("count").textContent = visibleActive.length + " / " + providers.size
-    $("summary").textContent = $("enabled").checked ? t.running(visibleActive.length) : t.paused
+    $("intro").textContent = $("enabled").checked ? t.intro : t.paused
     $("detail").hidden = !current
-    $("noSelection").hidden = !!current
     showList(active)
     if (current) renderRule(providers.get(current), active.has(current))
     updateFooter()
@@ -244,14 +246,14 @@
     loading = true
     $("loadError").hidden = true
     $("layout").inert = true
-    $("enabled").disabled = $("debug").disabled = true
     try {
       await host.ready
       translate(host.theme)
       const [options] = await Promise.all([host.options.get(), refresh()])
       accept(options)
       render()
-      $("layout").hidden = document.querySelector("footer").hidden = false
+      if (!$("enabled").checked) $("shared").open = true
+      $("layout").hidden = false
     } catch (err) {
       $("loadError").hidden = false
       $("loadError").querySelector("span").textContent = t.loadError + " · " + err.message
@@ -332,7 +334,6 @@
   $("enabled").onchange = () => { draft.enabled = $("enabled").checked; render() }
   $("debug").onchange = () => {
     draft.debug = $("debug").checked
-    $("debugHelp").hidden = !draft.debug
     updateFooter()
   }
   $("search").oninput = () => showList()

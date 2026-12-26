@@ -67,17 +67,20 @@ test("model drafts survive rerenders, search, provider changes and a rate-limite
   const models = "Model-A，model-b\nMODEL-A"
   await page.fill("#models", models)
   await page.click('input[value="auto"]')
+  await page.click("#shared summary")
   await page.click("#enabled")
   await page.click("#enabled")
   await page.fill("#search", "Relay")
   await page.click('[data-provider="relay"]')
   await page.click("#randomKey")
+  assert.equal(await page.innerText("#summary"), "尚未保存")
   await page.fill("#search", "")
   await page.click('[data-provider="openai"]')
   await page.click('input[value="list"]')
   assert.equal(await page.inputValue("#models"), models)
   await page.evaluate(() => { window.limit = true })
   const result = await save(page)
+  assert.equal(await page.isVisible("#summary"), false)
   assert.equal(await page.evaluate(() => window.writes), 2)
   assert.deepEqual(result.providerOverrides.openai.models, ["model-a", "model-b"])
   assert.equal(result.providerOverrides.relay.strategies.randomKey, true)
@@ -105,6 +108,7 @@ test("changing legacy marker length preserves the actual old-model boundary", as
 for (const phase of ["before", "after"]) {
   test("a concurrent change " + phase + " writing never reports a successful save", async t => {
     const page = await openSettings(t)
+    await page.click("#shared summary")
     await page.check("#debug")
     await page.evaluate(phase => {
       if (phase === "before") window.stored = { enabled: false }
@@ -151,13 +155,14 @@ test("expanded controls fit narrow, landscape and desktop viewports in both lang
   await page.selectOption("#placement", "inline")
   await page.check("#markStored")
   await page.click('input[value="list"]')
+  await page.click("#shared summary")
   await page.check("#debug")
   for (const lang of ["en", "zh"]) {
     await page.evaluate(lang => window.updateTheme({ lang }), lang)
-    for (const [width, height] of [[320, 640], [390, 844], [700, 380], [701, 420], [960, 680], [1280, 800]]) {
+    for (const [width, height] of [[320, 640], [390, 844], [481, 800], [640, 380], [641, 420], [700, 380], [701, 420], [960, 680], [1280, 800]]) {
       await page.setViewportSize({ width, height })
       const clipped = await page.evaluate(() => {
-        const fields = document.querySelectorAll("html, .row, #modelHint, #markerNote, .saveBar, .method .sub, #debugHelp")
+        const fields = document.querySelectorAll("html, .row, .field, .check, .sub, .saveBar, .actions")
         return [...fields].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.id || el.className || el.tagName)
       })
       assert.deepEqual(clipped, [], lang + " @ " + width + "px: " + clipped)
