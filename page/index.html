@@ -11,91 +11,113 @@
 <body>
   <main class="view">
     <header class="pageHead">
-      <h1 data-t="title">Magpie 去缓存插件</h1>
+      <div>
+        <h1 data-t="title">Magpie 去缓存插件</h1>
+        <p id="intro" data-t="intro"></p>
+      </div>
       <span id="summary" aria-live="polite"></span>
-      <p id="intro" data-t="intro"></p>
     </header>
+
     <div id="loadError" class="warning" role="alert" hidden>
       <span></span> <button id="retry" class="link" data-t="retry"></button>
     </div>
+
     <div id="layout" hidden>
-      <section class="providerPane card" aria-labelledby="providersTitle">
-        <div class="row">
+      <section class="card providerPane" aria-labelledby="providersTitle">
+        <div class="sectionHead">
           <h2 id="providersTitle" data-t="providers"></h2>
           <button id="refresh" class="link" data-t="refresh"></button>
         </div>
         <label class="search">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 4.5 4.5"/></svg>
+          <span class="visuallyHidden" data-t="search"></span>
           <input id="search" type="search" autocomplete="off" data-label="search">
         </label>
         <p id="listError" class="warning" role="alert" hidden></p>
-        <div id="list" role="group" aria-labelledby="providersTitle"></div>
-        <p id="empty" class="sub" role="status" hidden></p>
+        <div id="list" class="providerList" role="group" aria-labelledby="providersTitle"></div>
+        <p id="empty" class="muted" role="status" hidden></p>
       </section>
+
       <div class="editor">
-        <section id="detail" class="card" aria-labelledby="name" hidden>
-          <div class="row providerHead">
-            <div><h2 id="name"></h2><p id="id" class="sub"></p></div>
-            <input id="active" role="switch" type="checkbox" data-label="active">
-          </div>
-          <div class="scope">
-            <div class="field" role="group" aria-labelledby="protocolsLabel">
-              <h3 id="protocolsLabel" data-t="protocols"></h3>
-              <label class="check"><input type="checkbox" id="responses">Responses</label>
-              <label class="check"><input type="checkbox" id="chat">Chat Completions</label>
+        <section id="detail" class="card detail" aria-labelledby="name" hidden>
+          <header class="providerHead">
+            <div>
+              <h2 id="name"></h2>
+              <p id="id" class="muted"></p>
             </div>
-            <div class="field" role="radiogroup" aria-labelledby="modelsLabel" aria-describedby="modelHint">
-              <h3 id="modelsLabel" data-t="models"></h3>
-              <label class="check"><input id="autoMode" type="radio" name="mode" value="auto" checked><span data-t="auto"></span></label>
-              <label class="check"><input id="listMode" type="radio" name="mode" value="list"><span data-t="list"></span></label>
+            <label class="inlineCheck">
+              <input id="active" type="checkbox" data-label="active">
+              <span data-t="active"></span>
+            </label>
+          </header>
+
+          <section class="scope" aria-labelledby="scopeTitle">
+            <h3 id="scopeTitle" data-t="scope"></h3>
+            <div class="scopeGrid">
+              <fieldset class="choiceGroup">
+                <legend data-t="protocols"></legend>
+                <label class="choice"><input type="checkbox" id="responses"><span>Responses</span></label>
+                <label class="choice"><input type="checkbox" id="chat"><span>Chat Completions</span></label>
+              </fieldset>
+              <fieldset class="choiceGroup" aria-describedby="modelHint">
+                <legend id="modelsLabel" data-t="models"></legend>
+                <label class="choice"><input id="autoMode" type="radio" name="mode" value="auto" checked><span data-t="auto"></span></label>
+                <label class="choice"><input id="listMode" type="radio" name="mode" value="list"><span data-t="list"></span></label>
+              </fieldset>
             </div>
-          </div>
-          <textarea id="models" rows="2" spellcheck="false" autocomplete="off" placeholder="gpt-5.6-sol, gpt-6.2-sol" data-label="models" aria-describedby="modelHint" hidden></textarea>
-          <p id="modelHint" class="sub"></p>
-          <label id="legacy" class="check" hidden><input type="checkbox" id="skipLegacyModels"><span data-t="legacy"></span></label>
-          <p id="ruleNote" class="warning" role="status" hidden></p>
-          <label class="row method">
-            <span><strong data-t="explicit"></strong><span class="sub" data-t="explicitHelp"></span></span>
-            <input id="explicit" type="checkbox" role="switch" data-label="explicit">
-          </label>
-          <label class="row method">
-            <span><strong data-t="randomKey"></strong><span class="sub" data-t="keyHelp"></span></span>
-            <input id="randomKey" type="checkbox" role="switch" data-label="randomKey">
-          </label>
-          <label class="row method">
-            <span><strong data-t="textMarker"></strong><span class="sub" data-t="markerHelp"></span></span>
-            <input id="textMarker" type="checkbox" role="switch" data-label="textMarker">
-          </label>
-          <div id="markerOptions" class="field" hidden>
-            <div class="row">
-              <label for="placement" data-t="placement"></label>
+            <textarea id="models" rows="2" spellcheck="false" autocomplete="off" placeholder="gpt-5.6-sol, gpt-6.2-sol" data-label="models" aria-describedby="modelHint" hidden></textarea>
+            <p id="modelHint" class="muted"></p>
+            <label id="legacy" class="choice legacy" hidden>
+              <input type="checkbox" id="skipLegacyModels">
+              <span data-t="legacy"></span>
+            </label>
+            <p id="ruleNote" class="warning" role="status" hidden></p>
+          </section>
+
+          <section class="strategies" aria-labelledby="strategiesTitle">
+            <h3 id="strategiesTitle" data-t="strategies"></h3>
+            <label class="method">
+              <span class="methodCopy"><strong data-t="explicit"></strong><span class="muted" data-t="explicitHelp"></span></span>
+              <input id="explicit" type="checkbox" data-label="explicit">
+            </label>
+            <label class="method">
+              <span class="methodCopy"><strong data-t="randomKey"></strong><span class="muted" data-t="keyHelp"></span></span>
+              <input id="randomKey" type="checkbox" data-label="randomKey">
+            </label>
+            <label class="method">
+              <span class="methodCopy"><strong data-t="textMarker"></strong><span class="muted" data-t="markerHelp"></span></span>
+              <input id="textMarker" type="checkbox" data-label="textMarker">
+            </label>
+          </section>
+
+          <section id="markerOptions" class="markerOptions" hidden>
+            <label class="settingField" for="placement">
+              <span data-t="placement"></span>
               <select id="placement" aria-describedby="markerNote">
                 <option value="separate" data-t="separate"></option>
                 <option value="inline" data-t="inline"></option>
               </select>
-            </div>
-            <div class="row">
-              <label for="length" data-t="length"></label>
-              <input type="range" id="length" min="8" max="32"><output id="example" for="length"></output>
-            </div>
-            <label class="check"><input id="markStored" type="checkbox"><span data-t="stored"></span></label>
-            <p id="markerNote" class="sub"></p>
-          </div>
+            </label>
+            <label class="settingField" for="length">
+              <span data-t="length"></span>
+              <span class="rangeControl"><input type="range" id="length" min="8" max="32"><output id="example" for="length"></output></span>
+            </label>
+            <label class="choice"><input id="markStored" type="checkbox"><span data-t="stored"></span></label>
+            <p id="markerNote" class="muted"></p>
+          </section>
         </section>
-        <details class="card" id="shared">
-          <summary>
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>
-            <span data-t="shared"></span>
-          </summary>
-          <label class="row method">
-            <span><strong data-t="master"></strong><span class="sub" data-t="masterHelp"></span></span>
-            <input id="enabled" type="checkbox" role="switch" data-label="master" disabled>
+
+        <details class="card shared" id="shared">
+          <summary data-t="shared"></summary>
+          <label class="settingRow">
+            <span class="settingCopy"><strong data-t="master"></strong><span class="muted" data-t="masterHelp"></span></span>
+            <input id="enabled" type="checkbox" data-label="master" disabled>
           </label>
-          <label class="row method">
-            <span><strong data-t="debug"></strong><span id="debugHelp" class="sub" data-t="debugHelp"></span></span>
-            <input id="debug" type="checkbox" role="switch" data-label="debug" aria-describedby="debugHelp">
+          <label class="settingRow">
+            <span class="settingCopy"><strong data-t="debug"></strong><span id="debugHelp" class="muted" data-t="debugHelp"></span></span>
+            <input id="debug" type="checkbox" data-label="debug" aria-describedby="debugHelp">
           </label>
         </details>
+
         <footer class="saveBar">
           <div role="status" id="status"></div>
           <div class="actions">
