@@ -3,7 +3,9 @@
   const host = window.magpie
   const protocols = ["responses", "chat"]
   const methods = ["explicit", "randomKey", "textMarker"]
-  const ruleKeys = ["strategies", "models", "protocols", "separateMarker", "prefixLength", "markStored"]
+  const ruleKeys = ["strategies", "models", "protocols", "separateMarker", "prefixLength", "markStored", "skipLegacyModels"]
+  const modelDrafts = new Map()
+  const listedMode = () => $("listMode").checked
   const normalize = value => typeof value === "string" ? value.trim().toLowerCase() : ""
   const ids = items => Array.isArray(items) ? [...new Set(items.map(normalize).filter(Boolean))] : []
   const object = value => value !== null && typeof value === "object" && !Array.isArray(value)
@@ -16,9 +18,11 @@
     const key = keyOf(current)
     return key === undefined ? Object.fromEntries(ruleKeys.filter(k => k in draft).map(k => [k, draft[k]])) : profiles()[key]
   }
-  const dirty = () => JSON.stringify(draft) !== JSON.stringify(saved)
+  const dirty = () => JSON.stringify(draft) !== savedJSON
   let t = labels.zh
-  let saved, draft, current, providers = [], loading = false, saving = false, conflict = false
+  let saved, savedJSON, draft, current
+  let providers = new Map()
+  let loading = false, saving = false, conflict = false
   let listFailed = false, listVersion = 0, lastWrite = 0
 
   function translate(theme) {
@@ -49,14 +53,7 @@
     return box
   }
 
-  function entries() {
-    return new Map(providers.map(provider => [provider.id, provider]))
-  }
-
-  function showList(all) {
-    const enabled = new Set(selected())
-    const visibleEnabled = [...enabled].filter(id => all.has(id)).length
-    $("count").textContent = visibleEnabled + " / " + all.size
+  function showList(enabled = new Set(selected())) {
     $("listError").hidden = !listFailed
     $("listError").textContent = t.listError
     const query = normalize($("search").value)
@@ -64,7 +61,7 @@
     const focusID = document.activeElement?.dataset.provider
     const fragment = document.createDocumentFragment()
     let focus
-    for (const provider of all.values()) {
+    for (const provider of providers.values()) {
       const { id, name } = provider
       if (!normalize(name + " " + id).includes(query)) continue
       const button = document.createElement("button")
@@ -89,7 +86,7 @@
     list.replaceChildren(fragment)
     focus?.focus({ preventScroll: true })
     $("empty").hidden = list.childElementCount > 0
-    $("empty").textContent = all.size ? t.empty : t.noProviders
+    $("empty").textContent = providers.size ? t.empty : t.noProviders
   }
 
   function status(message, error = false) {
@@ -109,11 +106,18 @@
     else status(saving ? t.saving : changed ? t.dirty : "")
   }
 
-  function showHints() {
-    const listed = $("mode").value === "list"
+  function showHints(rule) {
+    const listed = listedMode()
     $("models").hidden = !listed
-    $("modelHint").textContent = listed ? ($("explicit").checked ? t.listHint : t.listOnly)
-      : ($("explicit").checked ? t.autoHint : t.allHint)
+    const skipOlder = $("skipLegacyModels").checked
+    if (listed) $("modelHint").textContent = $("explicit").checked ? t.listHint : t.listOnly
+    else {
+      const hints = []
+      if ($("explicit").checked) hints.push(t.autoHint)
+      if ($("randomKey").checked || $("textMarker").checked) hints.push(skipOlder ? t.olderHint : t.allHint)
+      $("modelHint").textContent = hints.join(" ")
+    }
+    $("legacy").hidden = listed || (!isLegacy(rule) && rule.skipLegacyModels === undefined)
     $("markerOptions").hidden = !$("textMarker").checked
     $("example").textContent = $("length").value
     $("markerNote").textContent = ($("placement").value === "inline" ? t.inlineNote + " " : "") +
@@ -126,7 +130,7 @@
     $("ruleNote").textContent = note
   }
 
-  function renderRule(provider) {
+  function renderRule(provider, active) {
     const rule = ownRule()
     const legacy = isLegacy(rule)
     const strategies = rule.strategies === undefined
@@ -134,9 +138,9 @@
     $("name").textContent = provider.name
     $("id").textContent = provider.id
     $("avatar").replaceChildren(logo(provider))
-    $("active").checked = selected().includes(current)
+    $("active").checked = active
     $("activeLabel").textContent = $("active").checked ? t.on : t.off
-    $("legacy").hidden = !legacy
+    $("skipLegacyModels").checked = legacy || rule.skipLegacyModels === true
     for (const key of methods) $(key).checked = strategies?.[key] === true
     for (const key of protocols) $(key).checked = rule.protocols === undefined || ids(rule.protocols).includes(key)
     const separate = rule.separateMarker === undefined ? !legacy : rule.separateMarker !== false
@@ -144,22 +148,24 @@
     $("markStored").checked = rule.markStored === true
     const length = rule.prefixLength
     $("length").value = Number.isInteger(length) || (typeof length === "string" && /^\d+$/.test(length)) ? length : 12
-    $("mode").value = rule.models === undefined ? "auto" : "list"
-    $("models").value = ids(rule.models).join("\n")
-    showHints()
+    $(rule.models === undefined ? "autoMode" : "listMode").checked = true
+    $("models").value = modelDrafts.get(current) ?? ids(rule.models).join("\n")
+    showHints(rule)
   }
 
   function render() {
-    const all = entries()
-    if (!all.has(current)) current = [...all.keys()].find(id => selected().includes(id)) || all.keys().next().value || null
+    const active = new Set(selected())
+    const visibleActive = [...providers.keys()].filter(id => active.has(id))
+    if (!providers.has(current)) current = visibleActive[0] || providers.keys().next().value || null
     $("enabled").checked = draft.enabled === undefined || draft.enabled === true
     $("debug").checked = draft.debug === true
-    const activeCount = [...all.keys()].filter(id => selected().includes(id)).length
-    $("summary").textContent = $("enabled").checked ? t.running(activeCount) : t.paused
+    $("debugHelp").hidden = !$("debug").checked
+    $("count").textContent = visibleActive.length + " / " + providers.size
+    $("summary").textContent = $("enabled").checked ? t.running(visibleActive.length) : t.paused
     $("detail").hidden = !current
     $("noSelection").hidden = !!current
-    showList(all)
-    if (current) renderRule(all.get(current))
+    showList(active)
+    if (current) renderRule(providers.get(current), active.has(current))
     updateFooter()
   }
 
@@ -178,22 +184,25 @@
 
   const modelIDs = () => ids($("models").value.split(/[,，\n]+/))
   function editRule(event) {
-    const id = event.target.id
+    const id = event.target.name || event.target.id
     if (id === "active") return setActive(event.target.checked)
     const rule = { ...ownRule() }
     if (protocols.includes(id)) rule.protocols = protocols.filter(key => $(key).checked)
     else if (id === "models" || id === "mode") {
-      if ($("mode").value === "auto") delete rule.models
+      modelDrafts.set(current, $("models").value)
+      if (!listedMode()) delete rule.models
       else rule.models = modelIDs()
     } else {
+      if (isLegacy(rule) || rule.skipLegacyModels !== undefined) {
+        rule.skipLegacyModels = $("skipLegacyModels").checked
+      }
       rule.strategies = { ...rule.strategies, ...Object.fromEntries(methods.map(key => [key, $(key).checked])) }
       rule.separateMarker = $("placement").value === "separate"
       rule.prefixLength = Number($("length").value)
       rule.markStored = $("markStored").checked
-      $("legacy").hidden = true
     }
     setRule(rule)
-    showHints()
+    showHints(rule)
     updateFooter()
   }
 
@@ -204,9 +213,11 @@
       const rows = await host.read("providers:list")
       if (version !== listVersion) return
       if (!Array.isArray(rows)) throw new Error()
-      providers = rows.filter(row => normalize(row?.id)).map(row => ({
-        id: normalize(row.id), name: normalize(row.name) ? row.name.trim() : row.id, icon: row.icon,
-      }))
+      providers = new Map()
+      for (const row of rows) {
+        const id = normalize(row?.id)
+        if (id) providers.set(id, { id, name: normalize(row.name) ? row.name.trim() : row.id, icon: row.icon })
+      }
       listFailed = false
     } catch {
       if (version !== listVersion) return
@@ -220,8 +231,11 @@
     if (!object(options)) throw new Error(t.loadError)
     const rules = options.providerOverrides
     if (rules !== undefined && (!object(rules) || !Object.values(rules).every(object))) throw new Error(t.invalid)
+    if (rules && ids(Object.keys(rules)).length !== Object.keys(rules).length) throw new Error(t.duplicate)
     saved = copy(options)
+    savedJSON = JSON.stringify(saved)
     draft = copy(saved)
+    modelDrafts.clear()
     conflict = false
   }
 
@@ -251,27 +265,45 @@
   const canonical = value => JSON.stringify(value, (_, v) => object(v)
     ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v)
   const wait = ms => new Promise(resolve => setTimeout(resolve, Math.max(0, ms)))
+
+  async function writeDraft() {
+    const expected = canonical(draft)
+    const baseline = canonical(saved)
+    for (let attempt = 0; attempt < 2; ++attempt) {
+      await wait(lastWrite + 1100 - Date.now())
+      const latest = await host.options.get()
+      const actual = canonical(latest)
+      // A previous write may have succeeded despite a lost acknowledgement.
+      if (actual === expected) return latest
+      if (actual !== baseline) return null
+
+      lastWrite = Date.now()
+      let result
+      try {
+        result = await host.options.set(copy(draft))
+      } catch (err) {
+        if (attempt || !/429|once a second|rate limit|too many requests|每秒/i.test(err.message)) throw err
+        continue
+      }
+      if (canonical(result) !== expected) return null
+      const stored = await host.options.get()
+      return canonical(stored) === expected ? stored : null
+    }
+  }
+
   async function save() {
     if (saving || loading || !dirty() || conflict) return
     saving = true
     updateFooter()
     let error
     try {
-      for (let attempt = 0; attempt < 2; ++attempt) {
-        await wait(lastWrite + 1100 - Date.now())
-        if (canonical(await host.options.get()) !== canonical(saved)) {
-          conflict = true
-          return
-        }
-        lastWrite = Date.now()
-        try {
-          accept(await host.options.set(copy(draft)))
-          render()
-          break
-        } catch (err) {
-          if (attempt || !/429|once a second|rate limit|too many requests|每秒/i.test(err.message)) throw err
-        }
+      const stored = await writeDraft()
+      if (!stored) {
+        conflict = true
+        return
       }
+      accept(stored)
+      render()
     } catch (err) { error = err }
     finally {
       saving = false
@@ -294,17 +326,23 @@
   $("discard").onclick = () => {
     if (conflict) return load()
     draft = copy(saved)
+    modelDrafts.clear()
     render()
   }
   $("enabled").onchange = () => { draft.enabled = $("enabled").checked; render() }
-  $("debug").onchange = () => { draft.debug = $("debug").checked; updateFooter() }
-  $("search").oninput = () => showList(entries())
+  $("debug").onchange = () => {
+    draft.debug = $("debug").checked
+    $("debugHelp").hidden = !draft.debug
+    updateFooter()
+  }
+  $("search").oninput = () => showList()
   $("list").onclick = event => {
     const button = event.target.closest("[data-provider]")
     if (button) { current = button.dataset.provider; render() }
   }
   $("detail").oninput = editRule
   $("reset").onclick = () => {
+    modelDrafts.delete(current)
     const rule = { ...ownRule() }
     for (const key of ruleKeys) delete rule[key]
     setRule({ ...rule, strategies: { explicit: true, randomKey: false, textMarker: false } })

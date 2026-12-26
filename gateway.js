@@ -1,2 +1,2 @@
-// Register a single hook so Magpie parses the body only at provider selection.
-export { onProvider } from "./decache.middleware.js"
+// onUsage runs off the request path. Only onProvider needs the request body.
+export { onProvider, onUsage } from "./decache.middleware.js"

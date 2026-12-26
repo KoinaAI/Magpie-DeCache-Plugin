@@ -37,5 +37,12 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Check the settings page in Chromium
+        if: matrix.node-version == 24
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:ui
+
       - name: Check package contents
         run: npm pack --dry-run

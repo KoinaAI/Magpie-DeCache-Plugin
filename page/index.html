@@ -20,14 +20,14 @@
   <main class="view">
     <header class="pageHead">
       <div class="heading">
-        <img class="pluginLogo" src="icon.svg" alt="" width="30" height="30">
+        <span class="brand"><img src="icon.svg" alt="" width="32" height="32"></span>
         <div class="who"><h1 data-t="title">去缓存</h1><p id="summary"></p></div>
       </div>
       <label class="masterControl"><span data-t="master"></span><input id="enabled" type="checkbox" role="switch" disabled></label>
     </header>
     <div id="loadError" class="notice" hidden><span></span> <button id="retry" class="text" data-t="retry"></button></div>
     <div id="layout" hidden>
-      <section class="providerPane">
+      <section class="providerPane card">
         <div class="rowHead"><h2 data-t="providers"></h2><span id="count" class="sub"></span><button id="refresh" class="icon" data-label="refresh"><svg><use href="#refreshIcon"/></svg></button></div>
         <div class="searchRow"><label class="search"><svg><use href="#searchIcon"/></svg><input id="search" type="search" autocomplete="off" data-label="search"></label></div>
         <p id="listError" class="warning" hidden></p>
@@ -35,12 +35,14 @@
         <p id="empty" class="empty-state" hidden></p>
       </section>
       <section id="detail" hidden>
-        <div class="list providerDetail">
+        <div class="card providerDetail">
           <div class="row providerHead">
-            <div id="avatar" class="ic avatar"></div>
+            <div id="avatar"></div>
             <div class="who"><div id="name" class="name"></div><code id="id" class="sub"></code></div>
             <label class="rowSwitch"><span id="activeLabel"></span><input id="active" role="switch" type="checkbox" data-label="active"></label>
           </div>
+        </div>
+        <div class="card strategiesCard">
           <div class="row sectionRow"><h2 data-t="strategies"></h2><button id="reset" class="text" data-t="reset"></button></div>
           <div id="strategies" class="list innerList">
             <label class="row method">
@@ -60,29 +62,36 @@
             </label>
           </div>
           <div id="markerOptions" class="advanced" hidden>
-            <div class="row"><div class="who"><span class="name" data-t="placement"></span></div><select id="placement" class="pick"><option value="separate" data-t="separate"></option><option value="inline" data-t="inline"></option></select></div>
-            <div class="row"><div class="who"><span class="name" data-t="length"></span></div><input type="range" id="length" min="8" max="32"><output id="example" for="length"></output></div>
+            <div class="row"><label class="who" for="placement" data-t="placement"></label><select id="placement" class="pick" aria-describedby="markerNote"><option value="separate" data-t="separate"></option><option value="inline" data-t="inline"></option></select></div>
+            <div class="row"><label class="who" for="length" data-t="length"></label><input type="range" id="length" min="8" max="32"><output id="example" for="length"></output></div>
             <label class="row checkRow"><span class="who"><span class="name" data-t="stored"></span></span><input id="markStored" type="checkbox"></label>
             <p id="markerNote" class="sub note"></p>
           </div>
-          <p id="legacy" class="warning rowNote" data-t="legacy" hidden></p>
         </div>
-        <div class="list scopeList">
+        <div class="card scopeList">
           <div class="row sectionRow"><h2 data-t="scope"></h2></div>
           <div class="row"><div class="who"><span class="name" data-t="protocols"></span></div><div class="choices"><label class="check"><input type="checkbox" id="responses">Responses</label><label class="check"><input type="checkbox" id="chat">Chat Completions</label></div></div>
-          <div class="row"><div class="who"><span class="name" data-t="models"></span><span id="modelHint" class="sub"></span></div><select id="mode" class="pick"><option value="auto" data-t="auto"></option><option value="list" data-t="list"></option></select></div>
-          <textarea id="models" rows="3" spellcheck="false" autocomplete="off" placeholder="gpt-5.6-sol, gpt-6.2-sol" data-label="models" hidden></textarea>
+          <div class="row"><span id="modelsLabel" class="who name" data-t="models"></span>
+            <div id="mode" class="segment" role="radiogroup" aria-labelledby="modelsLabel" aria-describedby="modelHint">
+              <label><input id="autoMode" type="radio" name="mode" value="auto" checked><span data-t="auto"></span></label>
+              <label><input id="listMode" type="radio" name="mode" value="list"><span data-t="list"></span></label>
+            </div>
+          </div>
+          <p id="modelHint" class="sub"></p>
+          <textarea id="models" rows="3" spellcheck="false" autocomplete="off" placeholder="gpt-5.6-sol, gpt-6.2-sol" data-label="models" aria-describedby="modelHint" hidden></textarea>
+          <label id="legacy" class="check warning" hidden><input type="checkbox" id="skipLegacyModels"><span data-t="legacy"></span></label>
           <p id="ruleNote" class="warning rowNote" hidden></p>
         </div>
       </section>
-      <div id="noSelection" class="list empty-state" data-t="noSelection" hidden></div>
+      <div id="noSelection" class="card empty-state" data-t="noSelection" hidden></div>
     </div>
     <footer class="saveBar" hidden>
-      <label class="check" id="debugLabel"><input id="debug" type="checkbox"><span data-t="debug"></span></label>
+      <label class="check" id="debugLabel"><input id="debug" type="checkbox" aria-describedby="debugHelp"><span data-t="debug"></span></label>
       <div role="status" aria-live="polite" id="status"></div>
       <button id="discard" class="text" disabled data-t="discard"></button>
       <button id="save" class="text primary" disabled><svg><use href="#checkIcon"/></svg><span data-t="save"></span></button>
     </footer>
+    <p id="debugHelp" class="hint" data-t="debugHelp" hidden></p>
     <p class="hint" data-t="outbound"></p>
   </main>
   <script src="labels.js"></script>

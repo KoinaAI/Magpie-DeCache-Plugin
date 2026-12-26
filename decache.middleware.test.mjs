@@ -37,8 +37,8 @@ function checkSkipped(body, ctx) {
   assert.deepEqual(ctx?.state, state)
 }
 
-test("the package registers only onProvider and defaults to explicit without changing the prompt", () => {
-  assert.deepEqual(Object.keys(gateway), ["onProvider"])
+test("the package registers provider and usage hooks and leaves the prompt intact by default", () => {
+  assert.deepEqual(Object.keys(gateway), ["onProvider", "onUsage"])
   for (const options of [undefined, {}, manifest.magpie.options]) {
     const ctx = { ...context({ path: "/v1/responses" }), options }
     const body = { input: "Explain this.", prompt_cache_key: "old" }
@@ -115,12 +115,10 @@ test("Responses strips breakpoints from template content and media or custom too
   assert.deepEqual(body.input.slice(1), outputs)
 })
 
-test("Chat prefixes an actual user text part after controls, tools, empty and non-text parts", () => {
+test("Chat prefixes an actual user text part after controls, empty and non-text parts", () => {
   const messages = [
     { role: "system", content: "System" },
     { role: "developer", content: "Instructions" },
-    { role: "assistant", content: null, tool_calls: [{ id: "call" }] },
-    { role: "tool", tool_call_id: "call", content: '{"success":true}' },
     { role: "user", content: "  " },
     { role: "user", content: [
       { type: "image_url", image_url: { url: "example" }, ...breakpoint },
@@ -132,9 +130,9 @@ test("Chat prefixes an actual user text part after controls, tools, empty and no
   const ctx = context({ protocol: "CHAT", path: "/v1/chat/completions/" })
   const body = onProvider({ messages: structuredClone(messages), stream: true }, ctx)
   const marker = checkCombined(body)
-  delete messages[5].content[0].prompt_cache_breakpoint
-  delete messages[5].content[3].prompt_cache_breakpoint
-  messages[5].content[3].text = marker + " Summarize."
+  delete messages[3].content[0].prompt_cache_breakpoint
+  delete messages[3].content[3].prompt_cache_breakpoint
+  messages[3].content[3].text = marker + " Summarize."
   assert.deepEqual(body.messages, messages)
   assert.equal(body.stream, true)
 })
@@ -572,4 +570,88 @@ test("explicit cache mode preserves the in-memory retention signal Magpie transl
   }))
   assert.equal(result.prompt_cache_retention, "in_memory")
   assert.deepEqual(result.prompt_cache_options, { mode: "explicit" })
+})
+
+test("structured input and server-side history are preserved even with inline marking", () => {
+  for (const request of [
+    { input: "config:\n  api: 2" }, { input: "- apple\n- pear" },
+    { input: "CREATE TABLE a (id INT);" }, { input: "-- example\nSELECT 1" },
+    { input: "first name,last name\nAnn,Smith" }, { input: "first name, last name, age" },
+    { input: "SELECT\n  id FROM orders" },
+    { input: "Continue", previous_response_id: "resp_1" },
+    { input: "Continue", conversation: { id: "conv_1" } },
+    { input: [{ role: "assistant", content: "Prior answer" }, { role: "user", content: "Continue" }] },
+    { input: [{ type: "function_call_output", output: "42" }, { role: "user", content: "Continue" }] },
+  ]) {
+    const ctx = context()
+    const result = onProvider(structuredClone(request), ctx)
+    const marker = checkCombined(result)
+    const original = typeof request.input === "string" ? [{ role: "user", content: request.input }] : request.input
+    assert.deepEqual(result.input, [{ role: "developer", content: marker }, ...original])
+    assert.deepEqual(onProvider(structuredClone(result), ctx), result)
+  }
+  const input = "Hello, how are you, today?"
+  const result = onProvider({ input }, context())
+  assert.equal(result.input, checkCombined(result) + " " + input)
+})
+
+test("a Chat tool exchange and the next user message stay together", () => {
+  const messages = [
+    { role: "assistant", content: null, tool_calls: [{ id: "call" }] },
+    { role: "tool", tool_call_id: "call", content: "42" },
+    { role: "user", content: "Explain" },
+  ]
+  const result = onProvider({ messages: structuredClone(messages) }, context({ protocol: "chat" }))
+  assert.deepEqual(result.messages, [{ role: "system", content: checkCombined(result) }, ...messages])
+})
+
+test("ambiguous normalized provider overrides skip only the conflicting provider", () => {
+  const entries = [[" OpenAI", { strategies: allStrategies }], ["openai", {}]]
+  for (const rules of [entries, entries.toReversed()]) {
+    const ctx = context({ options: { providerIDs: ["openai", "relay"], providerOverrides: Object.fromEntries(rules) } })
+    checkSkipped({ input: "Hi" }, ctx)
+    checkCombined(onProvider({ input: "Hi" }, { ...ctx, provider: { id: "relay" } }))
+  }
+})
+
+test("migrated profiles retain the old automatic model filter until explicitly disabled", () => {
+  const ctx = context({ options: { skipLegacyModels: true } })
+  checkSkipped({ input: "Hi", model: "gpt-5.4" }, ctx)
+  checkCombined(onProvider({ input: "Hi", model: "gpt-6.2" }, ctx))
+  ctx.options.skipLegacyModels = false
+  const request = onProvider({ input: "Hi", model: "gpt-5.4" }, ctx)
+  assert.match(request.prompt_cache_key, uuid)
+  assert.equal(request.prompt_cache_options, undefined)
+})
+
+test("debugging explains suppressed controls even when another strategy runs", t => {
+  const log = t.mock.method(console, "log", () => {})
+  const ctx = context({ options: { debug: true, markStored: false } })
+  const body = onProvider({ model: "alias", input: "private" }, ctx)
+  assert.match(body.prompt_cache_key, uuid)
+  assert.deepEqual(log.mock.calls[0].arguments[1], {
+    provider: "openai", protocol: "responses", model: "alias", explicit: false, randomKey: true,
+    explicitSkipped: "unrecognized-model", markerSkipped: "stored-responses", placement: "none", removed: 0,
+  })
+  ctx.provider.account = "codex"
+  ctx.options.strategies = { explicit: true }
+  ctx.options.models = ["alias"]
+  checkSkipped({ model: "alias", input: "private" }, ctx)
+  assert.equal(log.mock.calls[1].arguments[1].explicitSkipped, "subscription")
+})
+
+test("usage diagnostics expose only provider-level counters and distinguish inconclusive zeros", t => {
+  const log = t.mock.method(console, "log", () => {})
+  const row = { provider: " OpenAI ", model: "GPT-6", status: 200, cacheRead: 0, cacheWrite: 0,
+    callerKeyName: "private", providerAccount: "private", input: 123 }
+  for (const options of [undefined, {}, { debug: true, enabled: false }, { debug: true, providerIDs: [] }]) {
+    gateway.onUsage(row, options)
+  }
+  assert.equal(log.mock.callCount(), 0)
+  gateway.onUsage(row, { debug: true })
+  gateway.onUsage({ ...row, cacheWrite: 1200, cacheRead: 80 }, { debug: true })
+  assert.deepEqual(log.mock.calls.map(call => call.arguments), [
+    ["decache-usage", { provider: "openai", model: "gpt-6", status: 200, cacheRead: null, cacheWrite: null, activity: "unknown" }],
+    ["decache-usage", { provider: "openai", model: "gpt-6", status: 200, cacheRead: 80, cacheWrite: 1200, activity: "observed" }],
+  ])
 })
